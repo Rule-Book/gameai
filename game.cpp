@@ -292,6 +292,10 @@ class ApproachTarget : public FSMState {
 				// 	u->location = &(gs->waypoints[u->location->x + 1]);
 				// 	return;
 				// }
+			if (movToWP->character->getAtkRange() <= u->getAtkRange()) {
+				std::cout << u->getIcon() << " chose not to swap with " << movToWP->character->getIcon() << std::endl;
+				return;
+			}
 				std::cout << u->getIcon() << " swapped with " << movToWP->character->getIcon() << std::endl;
 				u->location = movToWP;
 				movToWP->character->location = movFromWP;
@@ -341,6 +345,10 @@ class Dead : public FSMState {
 		};
 		void onUpdate(GameState* gs, Unit* u) override {
 			// std::cout << "Dying Update" << std::endl;
+			if (u->location)
+				if (u->location->character)
+					u->location->character = nullptr;
+			u->location = nullptr;
 		};
 		void onExit(GameState* gs, Unit* u) override {
 			// std::cout << "Exit Dead FSMState" << std::endl;
