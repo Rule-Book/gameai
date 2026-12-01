@@ -69,7 +69,7 @@ class Waypoint
 		if (!canBeTerrain || isFlatGround)
 			return '_';
 		if (isFlatWall)
-			return '\257'; // '¯';
+			return '=';
 		return '-';
 	}
 };
@@ -152,8 +152,8 @@ class GameState
 			waypoints[xcoord].x = xcoord;
 		}
 		waypoints[3].makeClimbable();
-		waypoints[4].makeFlatGround();
-		waypoints[5].makeFlatGround();
+		waypoints[4].makeRamp();
+		waypoints[5].makeFlatWall();
 		waypoints[6].makeClimbable();
 	};
 	void placeUnitsOnTeams(Unit* u1, Unit* u2, Unit* u3, Unit* u4, Unit* u5, Unit* u6) {
@@ -262,14 +262,38 @@ class ApproachTarget : public FSMState {
 			// std::cout << "Update ApproachTarget FSMState" << std::endl;
 			Waypoint* movFromWP = nullptr;
 			Waypoint* movToWP = nullptr;
-			if ( u->location->x  <  u->target->location->x ) {
-				if (!(gs->waypoints[u->location->x + 1].character))
-				{
-					u->location = &(gs->waypoints[u->location->x + 1]);
+			bool isTargetOnMyRight = ((u->target->location->x - u->location->x) > 0);
+			int dir = isTargetOnMyRight * 2 - 1; // returns -1 for left or 1 for right
+			int targetLocation = std::min(std::max(u->location->x + dir, 0), 9);
+			movFromWP = u->location;
+			movToWP = &(gs->waypoints[targetLocation]);
+			if ( !(gs->waypoints[targetLocation].character) ) {
+				if ( movToWP->getTerrainIcon() == '_' || (movFromWP->y == movToWP->y)
+						|| (movToWP->hasLadderOrRope || movFromWP->hasLadderOrRope) ) {
+					movToWP->character = u;
+					u->location = movToWP;
+					movFromWP->character = nullptr;
 					return;
 				}
-				movFromWP = u->location;
-				movToWP = &(gs->waypoints[u->location->x + 1]);
+				if ( movFromWP->isClimbable && !(movFromWP->hasLadderOrRope) ) {
+					std::cout << u->getIcon() << " installed rope at " << targetLocation << std::endl;
+					movFromWP->hasLadderOrRope = true;
+					return;
+				}
+				if ( movToWP->isClimbable && !(movToWP->hasLadderOrRope) ) {
+					std::cout << u->getIcon() << " installed rope at " << targetLocation << std::endl;
+					movToWP->hasLadderOrRope = true;
+					return;
+				}
+				std::cout << "Found no unit at " << targetLocation << "; can't install ladder!" << std::endl;
+				return;
+			}
+
+				// if (!(gs->waypoints[u->location->x + 1].character))
+				// {
+				// 	u->location = &(gs->waypoints[u->location->x + 1]);
+				// 	return;
+				// }
 				std::cout << u->getIcon() << " swapped with " << movToWP->character->getIcon() << std::endl;
 				u->location = movToWP;
 				movToWP->character->location = movFromWP;
@@ -277,7 +301,6 @@ class ApproachTarget : public FSMState {
 				movToWP->character = u;
 				// invalidate swapped characters target to avoid recursive swaps by delaying target acquisition
 				movFromWP->character->target = nullptr;
-			}
 		};
 		void onExit(GameState* gs, Unit* u) override {
 			// std::cout << "Exit ApproachTarget FSMState" << std::endl;
@@ -496,7 +519,7 @@ int main() {
 	game.placeUnitsOnTeams(&archer, &wizard, &barbarian, &thief, &mage, &bomber);
 	game.draw();
 
-	for (int i=0; i<30; i++) {
+	for (int i=0; i<40; i++) {
 		game.draw();
 		character1.update();
 		character2.update();
