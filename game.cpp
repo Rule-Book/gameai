@@ -143,9 +143,7 @@ class GameState
 				&& waypoints[i].character->getHealth()>0)
 				return waypoints[i].character;
 		}
-		// failsafe
-		std::cout << "Hit the failsafe, probably need to end the game" << std::endl;
-		return characters.front();
+		return nullptr;
 	};
 	void SetWaypoints() {
 		for (int xcoord = 0; xcoord<10; xcoord++) {
@@ -368,8 +366,11 @@ class FoundTarget : public FSMTransition {
 	public:
 	FoundTarget(FSMState* targetState) : FSMTransition(targetState) {}
 	bool isValid(GameState* gs, Unit* u) override { 
-		bool hasLineOfSight = gs->calculateLOS( true );
-		u->target = gs->getTargetFor(u); // unsure if redundant
+		// bool hasLineOfSight = gs->calculateLOS( true );
+		bool hasLineOfSight = bool(gs->getTargetFor(u));
+		if (!hasLineOfSight)
+			std::cout << "Hit the failsafe, probably need to end the game" << std::endl;
+		u->target = gs->getTargetFor(u); // redundant until target method is separated to getter+setter
 		return hasLineOfSight;
 	};
 	FSMState* getNextState(GameState* gs, Unit* u) override {
