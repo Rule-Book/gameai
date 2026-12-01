@@ -1,6 +1,8 @@
 #include <string>
 #include <iostream>
 #include <list>
+#include <thread>
+#include <chrono>
 
 class FSMState;
 class FSMTransition;
@@ -180,6 +182,17 @@ class GameState
 		u6->setTeam(2);
 		characters.push_back(u6);
 	}
+	void preDraw() {
+		std::cout << std::endl;
+		std::cout << std::endl;
+		std::cout << std::endl;
+	}
+	void zeroDrawCursor() {
+		std::this_thread::sleep_for(std::chrono::milliseconds(500));
+		std::cout << "\033[A" << "\033[K";
+		std::cout << "\033[A" << "\033[K";
+		std::cout << "\033[A" << "\033[K";
+	}
 	void draw() {
 		std::cout << "\033[0m";
 		// prepare a total of 2 additional lines to edit 3 lines total
@@ -274,12 +287,12 @@ class ApproachTarget : public FSMState {
 					return;
 				}
 				if ( movFromWP->isClimbable && !(movFromWP->hasLadderOrRope) ) {
-					std::cout << u->getIcon() << " installed rope at " << targetLocation << std::endl;
+					// std::cout << u->getIcon() << " installed rope at " << targetLocation << std::endl;
 					movFromWP->hasLadderOrRope = true;
 					return;
 				}
 				if ( movToWP->isClimbable && !(movToWP->hasLadderOrRope) ) {
-					std::cout << u->getIcon() << " installed rope at " << targetLocation << std::endl;
+					// std::cout << u->getIcon() << " installed rope at " << targetLocation << std::endl;
 					movToWP->hasLadderOrRope = true;
 					return;
 				}
@@ -293,10 +306,10 @@ class ApproachTarget : public FSMState {
 				// 	return;
 				// }
 			if (movToWP->character->getAtkRange() <= u->getAtkRange()) {
-				std::cout << u->getIcon() << " chose not to swap with " << movToWP->character->getIcon() << std::endl;
+				// std::cout << u->getIcon() << " chose not to swap with " << movToWP->character->getIcon() << std::endl;
 				return;
 			}
-				std::cout << u->getIcon() << " swapped with " << movToWP->character->getIcon() << std::endl;
+				// std::cout << u->getIcon() << " swapped with " << movToWP->character->getIcon() << std::endl;
 				u->location = movToWP;
 				movToWP->character->location = movFromWP;
 				movFromWP->character = movToWP->character;
@@ -317,8 +330,8 @@ class AttackTarget : public FSMState {
 		};
 		void onUpdate(GameState* gs, Unit* u) override {
 			if (u->getCooldown() > 0) {
-				std::cout << u->getIcon() << " cooldown remaining before attacking: ";
-				std::cout << u->getCooldown() << std::endl;
+				// std::cout << u->getIcon() << " cooldown remaining before attacking: ";
+				// std::cout << u->getCooldown() << std::endl;
 				u->decreaseCooldown();
 				return;
 			}
@@ -327,11 +340,11 @@ class AttackTarget : public FSMState {
 			// std::cout << "Update AttackTarget FSMState" << std::endl;
 			int damage = u->getDamage();
 			u->target->reduceHealth(damage);
-			std::cout << u->getIcon() << " attacked ";
+			// std::cout << u->getIcon() << " attacked ";
 			u->target->setColor(true, u->getTeam());
-			std::cout << u->target->getIcon();
+			// std::cout << u->target->getIcon();
 			u->setColor(true, u->getTeam());
-			std::cout << " dealing " << damage << " damage!" << std::endl;
+			// std::cout << " dealing " << damage << " damage!" << std::endl;
 		};
 		void onExit(GameState* gs, Unit* u) override {
 			// std::cout << "Exit AttackTarget FSMState" << std::endl;
@@ -366,7 +379,7 @@ class LostTarget : public FSMTransition {
 		return nextState;
 	};
 	void onTransition(GameState* gs, Unit* u) override {
-		std::cout << "reIdentifyTarget after LostTarget" << std::endl;
+		// std::cout << "reIdentifyTarget after LostTarget" << std::endl;
 	};
 };
 
@@ -377,7 +390,7 @@ class FoundTarget : public FSMTransition {
 		// bool hasLineOfSight = gs->calculateLOS( true );
 		bool hasLineOfSight = bool(gs->getTargetFor(u));
 		if (!hasLineOfSight)
-			std::cout << "Hit the failsafe, probably need to end the game" << std::endl;
+			std::cout << std::endl << "Hit the failsafe, probably need to end the game" << "\033[A";
 		u->target = gs->getTargetFor(u); // redundant until target method is separated to getter+setter
 		return hasLineOfSight;
 	};
@@ -386,8 +399,8 @@ class FoundTarget : public FSMTransition {
 	};
 	void onTransition(GameState* gs, Unit* u) override {
 		u->target = gs->getTargetFor(u);
-		std::cout << u->getIcon() << " FoundTarget " << u->target->getIcon() << std::endl;
-		std::cout << "ApproachTarget after FoundTarget" << std::endl;
+		// std::cout << u->getIcon() << " FoundTarget " << u->target->getIcon() << std::endl;
+		// std::cout << "ApproachTarget after FoundTarget" << std::endl;
 	};
 };
 
@@ -405,7 +418,7 @@ class StartAttack : public FSMTransition {
 		return nextState;
 	};
 	void onTransition(GameState* gs, Unit* u) override {
-		std::cout << u->getIcon() << " Starting to attack " << u->target->getIcon() << std::endl;
+		// std::cout << u->getIcon() << " Starting to attack " << u->target->getIcon() << std::endl;
 	};
 };
 
@@ -419,7 +432,7 @@ class DyingTransition : public FSMTransition {
 		return nextState;
 	};
 	void onTransition(GameState* gs, Unit* u) override {
-		std::cout << "Dying" << std::endl;
+		// std::cout << "Dying" << std::endl;
 	};
 };
 
@@ -441,7 +454,7 @@ class FiniteStateMachine
 				activeState->onExit(gameState, unit);
 				activeState = t->getNextState(gameState, unit);
 				activeState->onEnter(gameState, unit);
-				std::cout << "=======" << std::endl;
+				// std::cout << "=======" << std::endl;
 				return;
 			}
 		}
@@ -529,9 +542,10 @@ int main() {
 	character6.build();
 	game.SetWaypoints();
 	game.placeUnitsOnTeams(&archer, &wizard, &barbarian, &thief, &mage, &bomber);
-	game.draw();
+	game.preDraw();
 
 	for (int i=0; i<40; i++) {
+		game.zeroDrawCursor();
 		game.draw();
 		character1.update();
 		character2.update();
@@ -540,5 +554,6 @@ int main() {
 		character5.update();
 		character6.update();
 	}
+	std::cout << std::endl << std::endl;
 	return 0;
 }
