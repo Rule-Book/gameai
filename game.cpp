@@ -64,6 +64,14 @@ class Waypoint
 		if (isClimbable)
 			hasLadderOrRope = true;
 	};
+
+	char getTerrainIcon() {
+		if (!canBeTerrain || isFlatGround)
+			return '_';
+		if (isFlatWall)
+			return '\257'; // '¯';
+		return '-';
+	}
 };
 
 class Unit
@@ -175,18 +183,38 @@ class GameState
 		characters.push_back(u6);
 	}
 	void draw() {
-		for (Unit* u : characters) {
-			u->setColor(true, u->getTeam());
-			std::cout << std::max(u->getHealth(), 0);
-			u->target->setColor(false, false);
+		std::cout << "\033[0m";
+		// prepare a total of 2 additional lines to edit 3 lines total
+		std::cout << std::endl;
+		std::cout << std::endl;
+		for (Waypoint w : waypoints) {
+			std::cout << w.getTerrainIcon();
+			std::cout << "\033[A";
+			if (w.character) {
+				w.character->setColor(true, w.character->getTeam());
+				std::cout << "\033[D" << w.character->getIcon();
+			}
+			std::cout << "\033[A";
+			if (w.character)
+				std::cout << "\033[D" << std::max(w.character->getHealth(), 0);
+			std::cout << "\033[B" << "\033[B";
+			// u->target->setColor(false, false);
+			std::cout << "\033[0m";
 		}
 		std::cout << std::endl;
-		for (Unit* u : characters) {
-			u->setColor(true, u->getTeam());
-			std::cout << u->getIcon();
-			u->target->setColor(false, false);
-		}
-		std::cout << std::endl;
+
+		// for (Unit* u : characters) {
+		// 	u->setColor(true, u->getTeam());
+		// 	std::cout << std::max(u->getHealth(), 0);
+		// 	u->target->setColor(false, false);
+		// }
+		// std::cout << std::endl;
+		// for (Unit* u : characters) {
+		// 	u->setColor(true, u->getTeam());
+		// 	std::cout << u->getIcon();
+		// 	u->target->setColor(false, false);
+		// }
+		// std::cout << std::endl;
 	}
 };
 
@@ -247,6 +275,8 @@ class ApproachTarget : public FSMState {
 				movToWP->character->location = movFromWP;
 				movFromWP->character = movToWP->character;
 				movToWP->character = u;
+				// invalidate swapped characters target to avoid recursive swaps by delaying target acquisition
+				movFromWP->character->target = nullptr;
 			}
 		};
 		void onExit(GameState* gs, Unit* u) override {
@@ -430,7 +460,7 @@ int main() {
 	Unit wizard(1, 4, 6, 4);
 	wizard.setIcon('%');
 
-	Unit barbarian(2, 10, 1, 5);
+	Unit barbarian(2, 8, 1, 5);
 	barbarian.setIcon('#');
 
 	// Team 2
@@ -466,7 +496,7 @@ int main() {
 	game.placeUnitsOnTeams(&archer, &wizard, &barbarian, &thief, &mage, &bomber);
 	game.draw();
 
-	for (int i=0; i<10; i++) {
+	for (int i=0; i<30; i++) {
 		game.draw();
 		character1.update();
 		character2.update();
