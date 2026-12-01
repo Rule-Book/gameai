@@ -123,7 +123,7 @@ class GameState
 		return dist;
 	};
 	bool targetInRange(Unit* attacker, Unit* target) { 
-		return distance(attacker->location, target->location) < attacker->getAtkRange();
+		return distance(attacker->location, target->location) <= attacker->getAtkRange();
 	};
 	Unit* getTargetFor(Unit* character) {
 		int pos = character->location->x;
