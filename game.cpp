@@ -351,7 +351,7 @@ class LostTarget : public FSMTransition {
 	public:
 	LostTarget(FSMState* targetState) : FSMTransition(targetState) {}
 	bool isValid(GameState* gs, Unit* u) override { 
-		bool noLongerHasTarget = ( u->target == nullptr || u->target->getHealth()<0 );
+		bool noLongerHasTarget = ( u->target == nullptr || u->target->getHealth()<=0 );
 		return noLongerHasTarget;
 	};
 	FSMState* getNextState(GameState* gs, Unit* u) override {
@@ -387,7 +387,10 @@ class StartAttack : public FSMTransition {
 	public:
 	StartAttack(FSMState* targetState) : FSMTransition(targetState) {}
 	bool isValid(GameState* gs, Unit* u) override { 
-		bool canAttack = gs->targetInRange(u, u->target);
+		Unit* target = gs->getTargetFor(u);
+		bool canAttack = gs->targetInRange(u, target);
+		if (canAttack)
+			u->target = target;
 		return canAttack;
 	};
 	FSMState* getNextState(GameState* gs, Unit* u) override {
@@ -478,10 +481,10 @@ int main() {
 
 	// Unit(dmg, hp, atkRng, atkSpd)
 	// Team 1
-	Unit archer(1, 1, 7, 3);
+	Unit archer(1, 1, 3, 3);
 	archer.setIcon('@');
 
-	Unit wizard(1, 4, 6, 4);
+	Unit wizard(1, 4, 3, 4);
 	wizard.setIcon('%');
 
 	Unit barbarian(2, 8, 1, 5);
@@ -491,7 +494,7 @@ int main() {
 	Unit thief(2, 1, 1, 1);
 	thief.setIcon('$');
 
-	Unit mage(1, 4, 7, 4);
+	Unit mage(1, 4, 2, 4);
 	mage.setIcon('/');
 
 	Unit bomber(3, 2, 3, 6);
